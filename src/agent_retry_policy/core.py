@@ -156,8 +156,28 @@ def make_retry_policy(
     multiplier: float = 2.0,
     jitter: bool = True,
     on_exceptions: tuple[Type[BaseException], ...] = (Exception,),
+    on_attempt: Callable[[AttemptResult], None] | None = None,
+    sleep_fn: Callable[[float], None] | None = None,
 ) -> RetryPolicy:
-    """Convenience constructor for a retry policy."""
+    """Convenience constructor for a :class:`RetryPolicy`.
+
+    Accepts the same arguments as :class:`RetryPolicy` and returns a
+    configured instance. Useful when you prefer a function call to a
+    constructor, or want a single import for building policies.
+
+    Args:
+        max_attempts: total number of attempts (including the first).
+        initial_wait: seconds to wait before the second attempt.
+        max_wait: maximum wait in seconds.
+        multiplier: backoff multiplier per attempt.
+        jitter: if True, add random jitter (0 to wait * 0.25).
+        on_exceptions: exception types to retry on; others propagate immediately.
+        on_attempt: optional callback receiving AttemptResult after each failed attempt.
+        sleep_fn: override time.sleep (useful for testing).
+
+    Returns:
+        A configured :class:`RetryPolicy` instance.
+    """
     return RetryPolicy(
         max_attempts=max_attempts,
         initial_wait=initial_wait,
@@ -165,4 +185,6 @@ def make_retry_policy(
         multiplier=multiplier,
         jitter=jitter,
         on_exceptions=on_exceptions,
+        on_attempt=on_attempt,
+        sleep_fn=sleep_fn,
     )
