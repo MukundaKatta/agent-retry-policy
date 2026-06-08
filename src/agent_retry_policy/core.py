@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import random
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import wraps
 from typing import Any, Callable, Type
 
 
 class RetryExhausted(Exception):
     """Raised when all retry attempts have been exhausted."""
+
     def __init__(self, attempts: int, last_exception: BaseException) -> None:
         self.attempts = attempts
         self.last_exception = last_exception
@@ -23,6 +24,7 @@ class RetryExhausted(Exception):
 @dataclass
 class AttemptResult:
     """Info about a single attempt."""
+
     attempt: int
     exception: BaseException | None
     wait_seconds: float
@@ -89,7 +91,8 @@ class RetryPolicy:
         wait = min(wait, self.max_wait)
         if self.jitter:
             wait += random.uniform(0, wait * 0.25)
-        return wait
+        # Jitter must never push the wait above the configured cap.
+        return min(wait, self.max_wait)
 
     def should_retry(self, attempt: int, exception: BaseException) -> bool:
         """Return True if we should retry after this exception on this attempt number."""
@@ -136,9 +139,11 @@ class RetryPolicy:
 
     def retry(self, fn: Callable[..., Any]) -> Callable[..., Any]:
         """Decorator: wrap a function with this retry policy."""
+
         @wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             return self.execute(fn, *args, **kwargs)
+
         return wrapper
 
     def __repr__(self) -> str:
